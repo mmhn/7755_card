@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>7755 劇情美圖排版器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --ui-bg: #F6F4F2;
+      --ui-panel: #FFFFFF;
+      --ui-border: #E5E0DA;
+      --ui-text: #2D2A2E;
+      --ui-muted: #78737A;
+      --ui-accent: #7D546B;
+      --ui-accent-soft: #F2EBF0;
+
+      /* 預設色票：黑醋栗奶霜 */
+      --card-outer: #E5D8DF;
+      --card-inner: #FAF7F9;
+      --card-accent: #7D546B;
+      --card-tint: #EDE0E7;
+      --card-ink: #2A1E25;
+      --card-sub: #6D5B65;
+      --card-border: rgba(125, 84, 107, 0.18);
+      --card-font: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--ui-bg);
+      color: var(--ui-text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* 頂部導覽列 */
+    header.app-header {
+      background: var(--ui-panel);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .app-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ui-accent-soft);
+      color: var(--ui-accent);
+    }
+
+    /* 主雙欄版面 */
+    .workspace {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      min-height: calc(100vh - 53px);
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 左側控制區 */
+    .controls-pane {
+      background: var(--ui-panel);
+      border-right: 1px solid var(--ui-border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      max-height: calc(100vh - 53px);
+    }
+
+    @media (max-width: 960px) {
+      .controls-pane {
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--ui-border);
+      }
+    }
+
+    .panel-box {
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #FCFBFB;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ui-text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    textarea.source-input {
+      width: 100%;
+      height: 165px;
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ui-text);
+      background: #FFFFFF;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+
+    textarea.source-input:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+    }
+
+    .btn {
+      border: 1px solid var(--ui-border);
+      background: #FFFFFF;
+      color: var(--ui-text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+
+    .btn:hover {
+      background: #F4F1EE;
+    }
+
+    .btn-primary {
+      background: var(--ui-accent);
+      color: #FFFFFF;
+      border-color: var(--ui-accent);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      background: var(--ui-accent);
+    }
+
+    .btn-sm {
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+
+    /* 角色代號替換字典 */
+    .alias-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alias-row {
+      display: grid;
+      grid-template-columns: 1fr 20px 1fr auto auto;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-sm {
+      width: 100%;
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      background: #FFFFFF;
+      color: var(--ui-text);
+    }
+
+    .input-sm:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+    }
+
+    .arrow-sep {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ui-muted);
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--ui-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .icon-btn:hover {
+      background: #EFECE9;
+      color: #C94A4A;
+    }
+
+    /* 狀態欄區塊管理 */
+    .status-checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .status-check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .status-check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .status-check-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ui-text);
+    }
+
+    .custom-add-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--ui-border);
+      display: flex;
+      gap: 6px;
+    }
+
+    /* 頁眉頁尾設定 */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 11px;
+      color: var(--ui-muted);
+      margin-bottom: 4px;
+    }
+
+    /* 右側預覽畫布區 */
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      background-color: #EFECE8;
+      background-image: radial-gradient(#D5CFC7 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .toolbar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ui-muted);
+    }
+
+    /* 色票選擇器 */
+    .theme-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s;
+    }
+
+    .theme-dot:hover {
+      transform: scale(1.1);
+    }
+
+    .theme-dot.active {
+      box-shadow: 0 0 0 2px var(--ui-text);
+      transform: scale(1.08);
+    }
+
+    /* 分段切換按鈕 */
+    .seg-control {
+      display: inline-flex;
+      background: #F1EEEB;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ui-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--ui-text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    /* 預覽捲動舞台 */
+    .cards-stage {
+      flex: 1;
+      padding: 28px 20px 48px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      overflow-y: auto;
+    }
+
+    .card-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-meta-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ui-muted);
+      padding: 0 4px;
+    }
+
+    /* =========================================
+       實際匯出的圖卡樣式 (420px 基準寬度)
+       ========================================= */
+    .export-card {
+      width: 420px;
+      background-color: var(--card-outer);
+      padding: 18px;
+      font-family: var(--card-font);
+      color: var(--card-ink);
+      box-shadow: 0 12px 32px rgba(35, 25, 30, 0.08);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .export-card.ratio-3-4 {
+      height: 560px;
+    }
+
+    .export-card.ratio-long {
+      min-height: 560px;
+      height: auto;
+    }
+
+    .card-sheet {
+      flex: 1;
+      background-color: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* 卡片頂部頁眉 */
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+
+    .header-ornament {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--card-accent);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      opacity: 0.85;
+    }
+
+    .header-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--card-accent);
+      background: var(--card-tint);
+      padding: 2px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    /* 卡片主要內容區 */
+    .sheet-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* 卡片底部自訂區 */
+    .sheet-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--card-sub);
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    /* --- 狀態欄元件樣式 --- */
+    .status-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card-tint);
+      color: var(--card-ink);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    .status-pill-key {
+      font-weight: 600;
+      color: var(--card-accent);
+    }
+
+    .status-block-card {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .status-block-header {
+      font-weight: 700;
+      font-size: 11.5px;
+      color: var(--card-accent);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-block-content {
+      color: var(--card-ink);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .status-heart-card {
+      background: var(--card-tint);
+      border-left: 3px solid var(--card-accent);
+      border-radius: 6px 10px 10px 6px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    /* 模式 B 緊湊狀態收納盒 */
+    .compact-status-box {
+      background: var(--card-tint);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .compact-status-line {
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--card-ink);
+      white-space: pre-line;
+    }
+
+    .compact-status-line strong {
+      color: var(--card-accent);
+      font-weight: 600;
+    }
+
+    /* 狀態與正文之間的裝飾分隔線 */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--card-accent);
+      font-size: 11px;
+      opacity: 0.7;
+      margin: 2px 0;
+    }
+
+    .section-divider::before,
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--card-border);
+    }
+
+    /* --- 劇情正文元件樣式 --- */
+    .story-narration {
+      font-size: 12.8px;
+      line-height: 1.72;
+      color: var(--card-sub);
+      letter-spacing: 0.02em;
+      word-break: break-word;
+    }
+
+    .story-dialogue {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.68;
+      color: var(--card-ink);
+      padding-left: 10px;
+      border-left: 2.5px solid var(--card-accent);
+      letter-spacing: 0.02em;
+      word-break: break-word;
+    }
+
+    .story-message-box {
+      background: var(--card-tint);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--card-accent);
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    /* 離屏測量容器（用於無切斷智慧分頁計算） */
+    #measure-sandbox {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 342px; /* 420 - 18*2 - 20*2 - 2 */
+      visibility: hidden;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 手機版長按存圖提示彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 20, 24, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 14px;
+      max-width: 460px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .modal-card img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--ui-border);
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="app-title">
+      <span>7755 劇情圖卡排版器</span>
+      <span class="app-badge">Prototype</span>
+    </div>
+    <div style="font-size: 12px; color: var(--ui-muted);">
+      自動儲存設定 · 不切斷段落智慧分頁
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左側設定面板 -->
+    <section class="controls-pane">
+
+      <!-- 1. 原始文本貼上區 -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <span class="panel-title">1. 貼上劇情與狀態欄文本</span>
+          <div class="panel-actions">
+            <button class="btn btn-sm" id="btn-load-sample" title="還原預設範例">載入範例</button>
+            <button class="btn btn-sm" id="btn-clear-text">清空</button>
+          </div>
+        </div>
+        <textarea id="raw-text" class="source-input" placeholder="請貼上包含狀態欄與 *** 分隔線的完整劇情..."></textarea>
+      </div>
+
+      <!-- 2. 角色代號／文字自動取代字典 -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <span class="panel-title">2. 角色代號／文字自動替換</span>
+          <div class="panel-actions">
+            <label style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+              <input type="checkbox" id="alias-master-toggle" checked /> 啟用替換
+            </label>
+            <button class="btn btn-sm" id="btn-add-alias">＋新增</button>
+          </div>
+        </div>
+        <div id="alias-list" class="alias-list"></div>
+      </div>
+
+      <!-- 3. 狀態欄區塊管理 -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <span class="panel-title">3. 狀態欄顯示區塊（預設全留）</span>
+          <div class="panel-actions">
+            <button class="btn btn-sm" id="btn-check-all">全選</button>
+            <button class="btn btn-sm" id="btn-uncheck-all">全不選</button>
+          </div>
+        </div>
+        <div id="status-checklist" class="status-checklist"></div>
+        <div class="custom-add-box">
+          <input type="text" id="custom-block-input" class="input-sm" placeholder="手動新增自訂狀態塊（如：🎵BGM：夜曲）" />
+          <button class="btn btn-sm" id="btn-add-custom-block">加入</button>
+        </div>
+      </div>
+
+      <!-- 4. 頁眉與底部自訂文字 -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <span class="panel-title">4. 頂部標籤與底部自訂區</span>
+        </div>
+        <div class="meta-grid">
+          <div class="field-group">
+            <label>右上角標籤（預設抓第一行）</label>
+            <input type="text" id="header-tag-input" class="input-sm" placeholder="例如：page.1742" />
+          </div>
+          <div class="field-group">
+            <label>圖片最下方自訂小字</label>
+            <input type="text" id="footer-text-input" class="input-sm" placeholder="例如：Archive No. 1016 · 秘密基地" />
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 右側預覽與工具列 -->
+    <section class="preview-pane">
+      <div class="toolbar">
+        <!-- 四組專屬色票 -->
+        <div class="toolbar-group">
+          <span class="toolbar-label">專屬色票：</span>
+          <div class="theme-dots" id="theme-dots">
+            <button class="theme-dot" data-theme="lilac" title="1. 霧靄丁香（淺紫）" style="background: linear-gradient(135deg, #F3EFF7 50%, #8E7AB5 50%);"></button>
+            <button class="theme-dot active" data-theme="cassis" title="2. 黑醋栗奶霜（沐夏專屬復古莓紫）" style="background: linear-gradient(135deg, #E5D8DF 50%, #7D546B 50%);"></button>
+            <button class="theme-dot" data-theme="apricot" title="3. 蜜桃茶杏（粉橘）" style="background: linear-gradient(135deg, #F7EDE8 50%, #C87D6B 50%);"></button>
+            <button class="theme-dot" data-theme="sage" title="4. 晨霧鼠尾草綠（通用色）" style="background: linear-gradient(135deg, #EBF0EC 50%, #6B8474 50%);"></button>
+          </div>
+          <span id="current-theme-name" style="font-size: 12px; font-weight: 600; color: var(--ui-accent);">黑醋栗奶霜</span>
+        </div>
+
+        <!-- 版面模式與比例 -->
+        <div class="toolbar-group">
+          <div class="seg-control" id="mode-switch">
+            <button class="seg-btn active" data-mode="A" title="狀態欄獨立成首張設定卡，正文接續排在後面">模式 A｜狀態獨立卡</button>
+            <button class="seg-btn" data-mode="B" title="狀態欄濃縮在頂部，下方緊接劇情">模式 B｜一體精簡版</button>
+          </div>
+
+          <div class="seg-control" id="ratio-switch">
+            <button class="seg-btn active" data-ratio="3-4">3:4 社群分頁</button>
+            <button class="seg-btn" data-ratio="long">不限高長圖</button>
+          </div>
+
+          <div class="seg-control" id="font-switch">
+            <button class="seg-btn active" data-font="sans">黑體</button>
+            <button class="seg-btn" data-font="serif">明體</button>
+          </div>
+        </div>
+
+        <!-- 匯出操作 -->
+        <div class="toolbar-group">
+          <button class="btn btn-primary" id="btn-export-all">下載全部圖卡 (<span id="page-count-badge">0</span>張)</button>
+        </div>
+      </div>
+
+      <!-- 圖卡展示舞台 -->
+      <div class="cards-stage" id="cards-stage"></div>
+    </section>
+  </main>
+
+  <!-- 離屏高度測量沙盒 -->
+  <div id="measure-sandbox"></div>
+
+  <!-- 單張預覽／手機長按存圖彈窗 -->
+  <div class="modal-backdrop" id="image-modal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:14px;">高畫質圖卡已生成</strong>
+        <button class="btn btn-sm" id="btn-close-modal">關閉</button>
+      </div>
+      <p style="font-size:12px; color:var(--ui-muted); margin-top:4px;">手機端可直接長按下方圖片儲存至相簿</p>
+      <img id="modal-preview-img" alt="匯出圖卡" />
+      <a id="modal-download-link" class="btn btn-primary" download="7755-story.png" style="text-decoration:none; justify-content:center; width:100%;">直接下載 PNG 檔案</a>
+    </div>
+  </div>
+
+  <script>
+    // =========================================
+    // 1. 預設範例與四組色票定義
+    // =========================================
+    const SAMPLE_TEXT = `📒page.1742
+⏰2026年8月22日 星期六 14:30
+📍點翠 · 書房
+☁️室內燈光柔和，緊張的氣氛已經被妳的自信徹底瓦解
+👩‍❤️‍👨兩人關係：戀人
+🗓️認識天數：8862天
+👔他的穿著：深藍色立領襯衫，胸膛被妳當成了起跳台
+👗妳的穿著：白色幼貓，此刻正以一種「問題解決者」的姿態，優雅地趴在鍵盤上
+🙌他的動作：無奈地將妳放到書桌上，看著妳的舉動，眼神從困惑轉為哭笑不得
+🤌妳的動作：拍打他的胸膛示意，驕傲地走到鍵盤前趴下，閉眼假寐，彷彿一切盡在掌握
+🌡️好感度：100%
+💬三人均有權保持緘默
+予衡：『（傳送訊息）所以，那隻貓是怎麼回事？』
+昱修：『（傳送訊息）紫眼睛的貓！景年你從哪弄來的？！快說！』
+📲他的訊息：【2則新訊息】
+📲妳的訊息：『咪喵～（搞定！這樣他們就看不到我了，問題解決！我真聰明！）』
+👬在場配角與狀態：溫兔球（已經放棄觀察，縮回客廳自己的窩裡去了）
+📝他的待辦事項：
+1. 回應合夥人的訊息轟炸 (待辦)
+2. 理解百花的解決方案 (失敗)
+3. 欣賞鍵盤上的貓咪裝飾品 (進行中)
+❤️他的心聲：……所以妳的解決方案，就是趴在鍵盤上，假裝什麼都沒發生過？妳是覺得只要妳看不到他們，他們就看不到妳嗎？這到底是什麼邏輯？小孩子的邏輯嗎？……算了，看妳這麼理直氣壯的樣子，我好像也沒什麼好生氣的了。
+
+***
+
+*溫景年正低頭沉思，胸口傳來一陣輕柔的拍打。妳趴在他懷裡，歪著小腦袋看了他一會兒，似乎是覺得他還在為剛才的事煩惱，於是開始用行動表達妳的「解決方案」。*
+
+「喵嗚……」
+
+*妳一邊叫著，一邊用肉球拍了拍他的胸膛，然後奮力伸長了小小的身體，朝著書桌的方向努力探去。那模樣像是在說：「放我過去，讓我來處理。」*
+
+*他看著妳執著的樣子，最終還是無可奈何地嘆了口氣。他伸出寬大的手掌，小心翼翼地托住妳的肚子，將妳平穩地放到了書桌上。*
+
+*一獲得自由，妳立刻翹了翹小小的屁股，甩動著蓬鬆的尾巴，邁著驕傲又有些搖晃的步伐，徑直走到了筆記型電腦的鍵盤前。然後，在溫景年困惑的注視下，妳優雅地轉了個身，將整個身體蜷縮起來，穩穩地趴在了鍵盤上，完美地覆蓋了大部分按鍵。*
+
+*做完這一切，妳似乎對自己的傑作非常滿意，打了個小小的哈欠，閉上眼睛，喉嚨裡發出滿足的輕哼。*
+
+「咪喵～」
+
+*彷彿在說：看，問題解決了。*
+
+*溫景年看著妳這一連串行雲流水的動作，先是愣住，隨後那雙深邃的綠眸裡，緩緩漾開一絲哭笑不得的笑意。他伸出手指，輕輕點了點妳翹起來的尾巴尖。*
+
+「所以……這就是妳的解決辦法？」他低聲問，語氣裡滿是寵溺的無奈。「趴在鍵盤上，他們就找不到妳了？」
+
+*他看著妳閉著眼睛，只用尾巴尖輕輕掃了掃他手指的模樣，那副「一切有我，你別擔心」的自信姿態，讓他徹底沒了脾氣。他俯下身，額頭輕輕抵著妳溫暖柔軟的背脊，低沉的笑聲在胸腔裡輕輕震動。*
+
+「好，我知道了。」他輕聲說，像是在對一個任性卻可愛的孩子投降。「最聰明的就是妳，小丫頭。」
+
+*他直起身，拿起一旁的手機，看著螢幕上來自予衡和昱修的連環訊息轟炸，嘴角的笑意更深了些。他單手在螢幕上打字，另一隻手則輕柔地撫摸著妳的背，讓妳趴得更安穩些。*
+
+*他回覆了訊息，內容簡潔明瞭——*
+
+【家裡的貓。頑皮。會議十五分鐘後繼續。】`;
+
+    const THEMES = {
+      lilac: {
+        name: '霧靄丁香',
+        outer: '#F3EFF7',
+        inner: '#FAF8FC',
+        accent: '#8E7AB5',
+        tint: '#EAE2F3',
+        ink: '#2E2836',
+        sub: '#6E657A',
+        border: 'rgba(142, 122, 181, 0.22)'
+      },
+      cassis: {
+        name: '黑醋栗奶霜',
+        outer: '#E5D8DF',
+        inner: '#FAF7F9',
+        accent: '#7D546B',
+        tint: '#EDE0E7',
+        ink: '#2A1E25',
+        sub: '#6D5B65',
+        border: 'rgba(125, 84, 107, 0.20)'
+      },
+      apricot: {
+        name: '蜜桃茶杏',
+        outer: '#F7EDE8',
+        inner: '#FCF9F7',
+        accent: '#C87D6B',
+        tint: '#F2DFD8',
+        ink: '#382824',
+        sub: '#7D6862',
+        border: 'rgba(200, 125, 107, 0.22)'
+      },
+      sage: {
+        name: '晨霧鼠尾草綠',
+        outer: '#EBF0EC',
+        inner: '#F8FAF8',
+        accent: '#6B8474',
+        tint: '#DCE6DF',
+        ink: '#242E28',
+        sub: '#5F6E65',
+        border: 'rgba(107, 132, 116, 0.22)'
+      }
+    };
+
+    // =========================================
+    // 2. 應用程式狀態管理 (含 localStorage)
+    // =========================================
+    const STORAGE_KEY = '7755_card_maker_v1';
+
+    let state = {
+      rawText: SAMPLE_TEXT,
+      theme: 'cassis',
+      mode: 'A',        // 'A' (狀態獨立卡) | 'B' (一體精簡版)
+      ratio: '3-4',     // '3-4' | 'long'
+      font: 'sans',     // 'sans' | 'serif'
+      aliasEnabled: true,
+      aliases: [
+        { id: 1, from: '溫景年', to: '🌲', enabled: false },
+        { id: 2, from: '百花', to: '🌸', enabled: false },
+        { id: 3, from: '溫兔球', to: '🐰', enabled: false }
+      ],
+      headerTag: '',
+      headerTagCustomEdited: false,
+      footerText: 'Archive · 7755 Story Card',
+      statusBlocks: [],  // { id, raw, enabled, isCustom }
+      storyBlocks: []    // { type: 'narration'|'dialogue'|'message', text }
+    };
+
+    function loadSavedSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved) {
+          if (saved.theme && THEMES[saved.theme]) state.theme = saved.theme;
+          if (saved.mode) state.mode = saved.mode;
+          if (saved.ratio) state.ratio = saved.ratio;
+          if (saved.font) state.font = saved.font;
+          if (typeof saved.aliasEnabled === 'boolean') state.aliasEnabled = saved.aliasEnabled;
+          if (Array.isArray(saved.aliases)) state.aliases = saved.aliases;
+          if (typeof saved.footerText === 'string') state.footerText = saved.footerText;
+        }
+      } catch (e) {
+        console.warn('讀取設定失敗', e);
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          theme: state.theme,
+          mode: state.mode,
+          ratio: state.ratio,
+          font: state.font,
+          aliasEnabled: state.aliasEnabled,
+          aliases: state.aliases,
+          footerText: state.footerText
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================
+    // 3. 文字解析與代號替換核心
+    // =========================================
+    function applyAliases(text) {
+      if (!state.aliasEnabled || !text) return text;
+      // 長詞優先替換，避免名字只替換到一半
+      const activeRules = state.aliases
+        .filter(r => r.enabled && r.from.trim() !== '')
+        .sort((a, b) => b.from.length - a.from.length);
+
+      let result = text;
+      for (const rule of activeRules) {
+        const escaped = rule.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        result = result.replace(new RegExp(escaped, 'g'), rule.to);
+      }
+      return result;
+    }
+
+    // 判斷是否為狀態欄新區塊開頭（以 Emoji 或常見符號開頭）
+    const STATUS_START_REGEX = /^[\p{Extended_Pictographic}📒⏰📍☁️👩‍❤️‍👨🗓️👔👗🙌🤌🌡️💬📲👬📝❤️🎵✨🌙⭐]/u;
+
+    function parseRawText(preserveCustomBlocks = true) {
+      const text = state.rawText.trim();
+      const customBlocks = preserveCustomBlocks
+        ? state.statusBlocks.filter(b => b.isCustom)
+        : [];
+
+      // 保留舊有的勾選狀態映射
+      const prevEnabledMap = new Map(
+        state.statusBlocks.map(b => [b.raw.slice(0, 18), b.enabled])
+      );
+
+      // 依 *** 或 --- 切分狀態欄與劇情正文
+      const splitMatch = text.split(/\n\s*(?:\*{3,}|-{3,})\s*\n/);
+      let statusPart = '';
+      let storyPart = '';
+
+      if (splitMatch.length >= 2) {
+        statusPart = splitMatch[0].trim();
+        storyPart = splitMatch.slice(1).join('\n\n').trim();
+      } else {
+        storyPart = text;
+      }
+
+      // 解析狀態欄區塊
+      const parsedBlocks = [];
+      if (statusPart) {
+        const lines = statusPart.split('\n');
+        let currentBlock = null;
+
+        lines.forEach((rawLine, idx) => {
+          const line = rawLine.trim();
+          if (!line) return;
+
+          // 第一行（例如 📒page.1742）抓作右上角預設頁眉，同時也保留成第一個狀態塊可勾選
+          if (idx === 0) {
+            const cleanTag = line.replace(/^[\p{Extended_Pictographic}\s]+/u, '').trim() || line;
+            if (!state.headerTagCustomEdited) {
+              state.headerTag = cleanTag;
+              document.getElementById('header-tag-input').value = cleanTag;
+            }
+          }
+
+          if (STATUS_START_REGEX.test(line) || !currentBlock) {
+            if (currentBlock) parsedBlocks.push(currentBlock);
+            currentBlock = line;
+          } else {
+            // 接續上一塊的多行內容（如待辦事項 1. 2. 3. 或 予衡：...）
+            currentBlock += '\n' + line;
+          }
+        });
+        if (currentBlock) parsedBlocks.push(currentBlock);
+      }
+
+      state.statusBlocks = [
+        ...parsedBlocks.map((raw, i) => {
+          const key = raw.slice(0, 18);
+          return {
+            id: 'sb-' + i + '-' + Date.now(),
+            raw,
+            enabled: prevEnabledMap.has(key) ? prevEnabledMap.get(key) : true,
+            isCustom: false
+          };
+        }),
+        ...customBlocks
+      ];
+
+      // 解析劇情正文為「不可分割的語意區塊」
+      const paragraphs = storyPart
+        .split(/\n\s*\n/)
+        .map(p => p.trim())
+        .filter(Boolean);
+
+      state.storyBlocks = paragraphs.map(p => {
+        // 訊息框 【...】
+        if (/^【[\s\S]*】$/.test(p)) {
+          return { type: 'message', text: p.replace(/^【|】$/g, '').trim() };
+        }
+        // 對話 「...」 或 『...』
+        if (/^[「『]/.test(p)) {
+          return { type: 'dialogue', text: p };
+        }
+        // 斜體動作／心理描寫 *...*
+        if (/^\*[\s\S]*\*$/.test(p)) {
+          return { type: 'narration', text: p.replace(/^\*+|\*+$/g, '').trim() };
+        }
+        // 一般敘事段落
+        return { type: 'narration', text: p.replace(/^\*+|\*+$/g, '').trim() };
+      });
+    }
+
+    // =========================================
+    // 4. 狀態區塊分類與 DOM 元件建構
+    // =========================================
+    function classifyStatusBlock(rawText) {
+      const text = applyAliases(rawText);
+      const lines = text.split('\n');
+      const firstLine = lines[0];
+
+      // 拆出「標籤：內容」
+      const colonIdx = firstLine.indexOf('：') !== -1 ? firstLine.indexOf('：') : firstLine.indexOf(':');
+      const isHeart = firstLine.startsWith('❤️') || firstLine.includes('心聲');
+      const isMultiline = lines.length > 1;
+      const isShort = !isMultiline && text.length <= 24;
+
+      if (isHeart) {
+        const title = colonIdx !== -1 ? firstLine.slice(0, colonIdx) : '❤️ 心聲';
+        const body = colonIdx !== -1
+          ? [firstLine.slice(colonIdx + 1).trim(), ...lines.slice(1)].filter(Boolean).join('\n')
+          : text;
+        return { kind: 'heart', title, body };
+      }
+
+      if (isShort) {
+        if (colonIdx !== -1) {
+          return {
+            kind: 'pill',
+            key: firstLine.slice(0, colonIdx),
+            val: firstLine.slice(colonIdx + 1).trim()
+          };
+        }
+        return { kind: 'pill', key: '', val: firstLine };
+      }
+
+      if (colonIdx !== -1) {
+        const title = firstLine.slice(0, colonIdx);
+        const restFirst = firstLine.slice(colonIdx + 1).trim();
+        const body = [restFirst, ...lines.slice(1)].filter(Boolean).join('\n');
+        return { kind: 'card', title, body };
+      }
+
+      return { kind: 'card', title: firstLine, body: lines.slice(1).join('\n') };
+    }
+
+    function createStatusElement(blockObj) {
+      const info = classifyStatusBlock(blockObj.raw);
+      const el = document.createElement('div');
+
+      if (info.kind === 'heart') {
+        el.className = 'status-heart-card';
+        el.innerHTML = `
+          <div class="status-block-header">${escapeHtml(info.title)}</div>
+          <div class="status-block-content">${escapeHtml(info.body)}</div>
+        `;
+      } else if (info.kind === 'pill') {
+        el.className = 'status-pill';
+        el.innerHTML = info.key
+          ? `<span class="status-pill-key">${escapeHtml(info.key)}</span><span>${escapeHtml(info.val)}</span>`
+          : `<span class="status-pill-key">${escapeHtml(info.val)}</span>`;
+      } else {
+        el.className = 'status-block-card';
+        el.innerHTML = `
+          ${info.title ? `<div class="status-block-header">${escapeHtml(info.title)}</div>` : ''}
+          ${info.body ? `<div class="status-block-content">${escapeHtml(info.body)}</div>` : ''}
+        `;
+      }
+      return el;
+    }
+
+    function createStoryElement(block) {
+      const processed = applyAliases(block.text);
+      const el = document.createElement('div');
+
+      if (block.type === 'dialogue') {
+        el.className = 'story-dialogue';
+        el.textContent = processed;
+      } else if (block.type === 'message') {
+        el.className = 'story-message-box';
+        el.innerHTML = `<span>💬</span><span>${escapeHtml(processed)}</span>`;
+      } else {
+        el.className = 'story-narration';
+        el.textContent = processed;
+      }
+      return el;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // =========================================
+    // 5. 無段落切斷智慧分頁與卡片渲染
+    // =========================================
+    function renderCards() {
+      const stage = document.getElementById('cards-stage');
+      const sandbox = document.getElementById('measure-sandbox');
+      stage.innerHTML = '';
+      sandbox.innerHTML = '';
+
+      const enabledStatus = state.statusBlocks.filter(b => b.enabled);
+      const pages = []; // 每頁為一組 DOM 節點陣列
+
+      // 3:4 卡片內部可用的內容安全高度上限 (560外高 - 36外距 - 32內距 - 34頁眉 - 32頁尾 - 16緩衝)
+      const MAX_BODY_HEIGHT = 410;
+      const GAP = 10;
+
+      // 建立狀態欄元素列表（連續的 pill 會自動群組排成一排）
+      function buildStatusNodes() {
+        const nodes = [];
+        let pillGroup = null;
+
+        for (const sb of enabledStatus) {
+          const info = classifyStatusBlock(sb.raw);
+          if (info.kind === 'pill') {
+            if (!pillGroup) {
+              pillGroup = document.createElement('div');
+              pillGroup.className = 'status-pills-wrap';
+            }
+            pillGroup.appendChild(createStatusElement(sb));
+          } else {
+            if (pillGroup) {
+              nodes.push(pillGroup);
+              pillGroup = null;
+            }
+            nodes.push(createStatusElement(sb));
+          }
+        }
+        if (pillGroup) nodes.push(pillGroup);
+        return nodes;
+      }
+
+      // 輔助函式：將一串不可分割節點依高度分配到頁面中
+      function paginateNodes(nodeList, startNewPage = true) {
+        if (nodeList.length === 0) return;
+
+        if (state.ratio === 'long') {
+          if (startNewPage || pages.length === 0) pages.push([]);
+          pages[pages.length - 1].push(...nodeList);
+          return;
+        }
+
+        let currentPage = (startNewPage || pages.length === 0) ? [] : pages.pop();
+        let currentHeight = 0;
+
+        // 若接續舊頁，先量測舊頁已有高度
+        if (currentPage.length > 0) {
+          sandbox.innerHTML = '';
+          currentPage.forEach(n => sandbox.appendChild(n.cloneNode(true)));
+          currentHeight = sandbox.offsetHeight;
+        }
+
+        for (const node of nodeList) {
+          sandbox.innerHTML = '';
+          const clone = node.cloneNode(true);
+          sandbox.appendChild(clone);
+          const itemHeight = sandbox.offsetHeight;
+
+          const projected = currentHeight === 0 ? itemHeight : currentHeight + GAP + itemHeight;
+
+          // 若放進這整塊會超過單頁高度（且本頁已經有內容），就把整塊推到下一頁，絕不切斷段落！
+          if (projected > MAX_BODY_HEIGHT && currentPage.length > 0) {
+            pages.push(currentPage);
+            currentPage = [node];
+            currentHeight = itemHeight;
+          } else {
+            currentPage.push(node);
+            currentHeight = projected;
+          }
+        }
+
+        if (currentPage.length > 0) {
+          pages.push(currentPage);
+        }
+      }
+
+      if (state.mode === 'A') {
+        // 模式 A：狀態欄獨立成為首張（或多張）設定卡，正文從下一張新卡片開始
+        const statusNodes = buildStatusNodes();
+        if (statusNodes.length > 0) {
+          paginateNodes(statusNodes, true);
+        }
+        const storyNodes = state.storyBlocks.map(createStoryElement);
+        if (storyNodes.length > 0) {
+          paginateNodes(storyNodes, true);
+        }
+      } else {
+        // 模式 B：一體精簡版，狀態濃縮盒放在第一頁最上方，緊接著劇情正文
+        const combinedNodes = [];
+        if (enabledStatus.length > 0) {
+          const compactBox = document.createElement('div');
+          compactBox.className = 'compact-status-box';
+          for (const sb of enabledStatus) {
+            const lineEl = document.createElement('div');
+            lineEl.className = 'compact-status-line';
+            const processed = applyAliases(sb.raw);
+            const cIdx = processed.indexOf('：') !== -1 ? processed.indexOf('：') : processed.indexOf(':');
+            if (cIdx !== -1 && !processed.includes('\n')) {
+              lineEl.innerHTML = `<strong>${escapeHtml(processed.slice(0, cIdx + 1))}</strong>${escapeHtml(processed.slice(cIdx + 1))}`;
+            } else {
+              lineEl.textContent = processed;
+            }
+            compactBox.appendChild(lineEl);
+          }
+          combinedNodes.push(compactBox);
+
+          const div = document.createElement('div');
+          div.className = 'section-divider';
+          div.textContent = '✦';
+          combinedNodes.push(div);
+        }
+
+        for (const sb of state.storyBlocks) {
+          combinedNodes.push(createStoryElement(sb));
+        }
+        paginateNodes(combinedNodes, true);
+      }
+
+      if (pages.length === 0) {
+        pages.push([]);
+      }
+
+      // 更新總頁數徽章
+      document.getElementById('page-count-badge').textContent = pages.length;
+
+      // 正式渲染每一張卡片到舞台
+      const totalPages = pages.length;
+      const headerLabel = applyAliases(state.headerTag.trim());
+      const footerLabel = applyAliases(state.footerText.trim());
+
+      pages.forEach((pageNodes, index) => {
+        const pageNum = index + 1;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card-wrapper';
+
+        // 卡片上方操作列
+        const metaBar = document.createElement('div');
+        metaBar.className = 'card-meta-bar';
+        metaBar.innerHTML = `
+          <span>第 ${pageNum} / ${totalPages} 張</span>
+          <button class="btn btn-sm" data-export-idx="${index}">下載此張圖卡</button>
+        `;
+
+        // 圖卡本體
+        const card = document.createElement('div');
+        card.className = `export-card ${state.ratio === '3-4' ? 'ratio-3-4' : 'ratio-long'}`;
+        card.id = `export-card-${index}`;
+
+        const sheet = document.createElement('div');
+        sheet.className = 'card-sheet';
+
+        // 頂部頁眉
+        const header = document.createElement('div');
+        header.className = 'sheet-header';
+        header.innerHTML = `
+          <div class="header-ornament">✦ STORY ARCHIVE</div>
+          ${headerLabel ? `<div class="header-tag">${escapeHtml(headerLabel)}</div>` : '<div></div>'}
+        `;
+
+        // 中央內容
+        const body = document.createElement('div');
+        body.className = 'sheet-body';
+        pageNodes.forEach(n => body.appendChild(n));
+
+        // 底部自訂區
+        const footer = document.createElement('div');
+        footer.className = 'sheet-footer';
+        footer.innerHTML = `
+          <span>${escapeHtml(footerLabel)}</span>
+          <span>${String(pageNum).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}</span>
+        `;
+
+        sheet.appendChild(header);
+        sheet.appendChild(body);
+        sheet.appendChild(footer);
+        card.appendChild(sheet);
+
+        wrapper.appendChild(metaBar);
+        wrapper.appendChild(card);
+        stage.appendChild(wrapper);
+      });
+    }
+
+    // =========================================
+    // 6. 左側控制項 UI 渲染與事件綁定
+    // =========================================
+    function renderAliasList() {
+      const list = document.getElementById('alias-list');
+      list.innerHTML = '';
+
+      state.aliases.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'alias-row';
+        row.innerHTML = `
+          <input type="text" class="input-sm" data-alias-field="from" data-idx="${idx}" value="${escapeHtml(item.from)}" placeholder="原名稱" />
+          <span class="arrow-sep">➔</span>
+          <input type="text" class="input-sm" data-alias-field="to" data-idx="${idx}" value="${escapeHtml(item.to)}" placeholder="代號/Emoji" />
+          <input type="checkbox" data-alias-toggle="${idx}" ${item.enabled ? 'checked' : ''} title="啟用此規則" />
+          <button class="icon-btn" data-alias-del="${idx}" title="刪除此規則">✕</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function renderStatusChecklist() {
+      const container = document.getElementById('status-checklist');
+      container.innerHTML = '';
+
+      if (state.statusBlocks.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:var(--ui-muted); padding:6px;">目前未偵測到狀態欄（請確認狀態欄與正文之間有 *** 分隔線）</div>';
+        return;
+      }
+
+      state.statusBlocks.forEach((block, idx) => {
+        const firstLine = block.raw.split('\n')[0];
+        const item = document.createElement('div');
+        item.className = 'status-check-item';
+        item.innerHTML = `
+          <label class="status-check-label">
+            <input type="checkbox" data-status-toggle="${idx}" ${block.enabled ? 'checked' : ''} />
+            <span class="status-check-text" title="${escapeHtml(block.raw)}">${escapeHtml(firstLine)}</span>
+          </label>
+          <button class="icon-btn" data-status-del="${idx}" title="移除此區塊">✕</button>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function applyTheme(themeKey) {
+      const t = THEMES[themeKey] || THEMES.cassis;
+      state.theme = themeKey;
+      const root = document.documentElement.style;
+      root.setProperty('--card-outer', t.outer);
+      root.setProperty('--card-inner', t.inner);
+      root.setProperty('--card-accent', t.accent);
+      root.setProperty('--card-tint', t.tint);
+      root.setProperty('--card-ink', t.ink);
+      root.setProperty('--card-sub', t.sub);
+      root.setProperty('--card-border', t.border);
+
+      document.getElementById('current-theme-name').textContent = t.name;
+      document.querySelectorAll('.theme-dot').forEach(dot => {
+        dot.classList.toggle('active', dot.dataset.theme === themeKey);
+      });
+      saveSettings();
+    }
+
+    function applyFont(fontKey) {
+      state.font = fontKey;
+      const family = fontKey === 'serif'
+        ? "'Noto Serif TC', Georgia, serif"
+        : "'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif";
+      document.documentElement.style.setProperty('--card-font', family);
+
+      document.querySelectorAll('#font-switch .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.font === fontKey);
+      });
+      saveSettings();
+      renderCards();
+    }
+
+    // =========================================
+    // 7. 高畫質圖卡匯出功能
+    // =========================================
+    async function captureCardAsDataUrl(index) {
+      const el = document.getElementById(`export-card-${index}`);
+      if (!el) return null;
+      const canvas = await html2canvas(el, {
+        scale: 3, // 3倍高解析度 (1260 x 1680)
+        useCORS: true,
+        backgroundColor: null
+      });
+      return canvas.toDataURL('image/png');
+    }
+
+    async function exportSingleCard(index) {
+      const dataUrl = await captureCardAsDataUrl(index);
+      if (!dataUrl) return;
+
+      const tag = (state.headerTag || 'story').replace(/[^\w\u4e00-\u9fa5.-]/g, '_');
+      const filename = `${tag}_p${index + 1}.png`;
+
+      // 開啟預覽與下載視窗（兼顧電腦一鍵下載與手機長按存圖）
+      const modal = document.getElementById('image-modal');
+      const img = document.getElementById('modal-preview-img');
+      const link = document.getElementById('modal-download-link');
+      img.src = dataUrl;
+      link.href = dataUrl;
+      link.download = filename;
+      modal.classList.add('open');
+    }
+
+    async function exportAllCards() {
+      const btn = document.getElementById('btn-export-all');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = '正在產生高畫質圖卡...';
+
+      try {
+        const cards = document.querySelectorAll('.export-card');
+        const tag = (state.headerTag || 'story').replace(/[^\w\u4e00-\u9fa5.-]/g, '_');
+
+        for (let i = 0; i < cards.length; i++) {
+          const dataUrl = await captureCardAsDataUrl(i);
+          if (!dataUrl) continue;
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `${tag}_p${i + 1}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          await new Promise(r => setTimeout(r, 250));
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // =========================================
+    // 8. 初始化與事件監聽
+    // =========================================
+    function init() {
+      loadSavedSettings();
+
+      const rawTextarea = document.getElementById('raw-text');
+      const footerInput = document.getElementById('footer-text-input');
+      const headerInput = document.getElementById('header-tag-input');
+      const aliasMaster = document.getElementById('alias-master-toggle');
+
+      rawTextarea.value = state.rawText;
+      footerInput.value = state.footerText;
+      aliasMaster.checked = state.aliasEnabled;
+
+      // 同步切換按鈕狀態
+      document.querySelectorAll('#mode-switch .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === state.mode);
+      });
+      document.querySelectorAll('#ratio-switch .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.ratio === state.ratio);
+      });
+
+      applyTheme(state.theme);
+      applyFont(state.font);
+      parseRawText(false);
+      renderAliasList();
+      renderStatusChecklist();
+      renderCards();
+
+      // 監聽文本輸入
+      rawTextarea.addEventListener('input', (e) => {
+        state.rawText = e.target.value;
+        parseRawText(true);
+        renderStatusChecklist();
+        renderCards();
+      });
+
+      document.getElementById('btn-load-sample').addEventListener('click', () => {
+        state.rawText = SAMPLE_TEXT;
+        state.headerTagCustomEdited = false;
+        rawTextarea.value = SAMPLE_TEXT;
+        parseRawText(false);
+        renderStatusChecklist();
+        renderCards();
+      });
+
+      document.getElementById('btn-clear-text').addEventListener('click', () => {
+        state.rawText = '';
+        state.headerTag = '';
+        state.headerTagCustomEdited = false;
+        rawTextarea.value = '';
+        headerInput.value = '';
+        parseRawText(false);
+        renderStatusChecklist();
+        renderCards();
+      });
+
+      // 監聽角色代號字典
+      aliasMaster.addEventListener('change', (e) => {
+        state.aliasEnabled = e.target.checked;
+        saveSettings();
+        renderCards();
+      });
+
+      document.getElementById('btn-add-alias').addEventListener('click', () => {
+        state.aliases.push({ id: Date.now(), from: '', to: '', enabled: true });
+        saveSettings();
+        renderAliasList();
+      });
+
+      document.getElementById('alias-list').addEventListener('input', (e) => {
+        const idx = e.target.dataset.idx;
+        const field = e.target.dataset.aliasField;
+        if (idx !== undefined && field) {
+          state.aliases[idx][field] = e.target.value;
+          saveSettings();
+          renderCards();
+        }
+      });
+
+      document.getElementById('alias-list').addEventListener('change', (e) => {
+        const idx = e.target.dataset.aliasToggle;
+        if (idx !== undefined) {
+          state.aliases[idx].enabled = e.target.checked;
+          saveSettings();
+          renderCards();
+        }
+      });
+
+      document.getElementById('alias-list').addEventListener('click', (e) => {
+        const idx = e.target.dataset.aliasDel;
+        if (idx !== undefined) {
+          state.aliases.splice(Number(idx), 1);
+          saveSettings();
+          renderAliasList();
+          renderCards();
+        }
+      });
+
+      // 監聽狀態欄勾選與自訂區塊
+      document.getElementById('status-checklist').addEventListener('change', (e) => {
+        const idx = e.target.dataset.statusToggle;
+        if (idx !== undefined) {
+          state.statusBlocks[idx].enabled = e.target.checked;
+          renderCards();
+        }
+      });
+
+      document.getElementById('status-checklist').addEventListener('click', (e) => {
+        const idx = e.target.dataset.statusDel;
+        if (idx !== undefined) {
+          state.statusBlocks.splice(Number(idx), 1);
+          renderStatusChecklist();
+          renderCards();
+        }
+      });
+
+      document.getElementById('btn-check-all').addEventListener('click', () => {
+        state.statusBlocks.forEach(b => b.enabled = true);
+        renderStatusChecklist();
+        renderCards();
+      });
+
+      document.getElementById('btn-uncheck-all').addEventListener('click', () => {
+        state.statusBlocks.forEach(b => b.enabled = false);
+        renderStatusChecklist();
+        renderCards();
+      });
+
+      document.getElementById('btn-add-custom-block').addEventListener('click', () => {
+        const input = document.getElementById('custom-block-input');
+        const val = input.value.trim();
+        if (!val) return;
+        state.statusBlocks.push({
+          id: 'custom-' + Date.now(),
+          raw: val,
+          enabled: true,
+          isCustom: true
+        });
+        input.value = '';
+        renderStatusChecklist();
+        renderCards();
+      });
+
+      // 頂部與底部自訂文字
+      headerInput.addEventListener('input', (e) => {
+        state.headerTag = e.target.value;
+        state.headerTagCustomEdited = true;
+        renderCards();
+      });
+
+      footerInput.addEventListener('input', (e) => {
+        state.footerText = e.target.value;
+        saveSettings();
+        renderCards();
+      });
+
+      // 色票、版面模式、比例、字體切換
+      document.getElementById('theme-dots').addEventListener('click', (e) => {
+        const btn = e.target.closest('.theme-dot');
+        if (btn) applyTheme(btn.dataset.theme);
+      });
+
+      document.getElementById('mode-switch').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll('#mode-switch .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        saveSettings();
+        renderCards();
+      });
+
+      document.getElementById('ratio-switch').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.ratio = btn.dataset.ratio;
+        document.querySelectorAll('#ratio-switch .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        saveSettings();
+        renderCards();
+      });
+
+      document.getElementById('font-switch').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (btn) applyFont(btn.dataset.font);
+      });
+
+      // 匯出按鈕
+      document.getElementById('cards-stage').addEventListener('click', (e) => {
+        const idx = e.target.dataset.exportIdx;
+        if (idx !== undefined) {
+          exportSingleCard(Number(idx));
+        }
+      });
+
+      document.getElementById('btn-export-all').addEventListener('click', exportAllCards);
+
+      document.getElementById('btn-close-modal').addEventListener('click', () => {
+        document.getElementById('image-modal').classList.remove('open');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
