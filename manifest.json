@@ -1,6 +1,6 @@
 {
-  "name": "7755 劇情美圖排版器",
-  "short_name": "Card✦",
+  "name": "75卡片排版器",
+  "short_name": "Card",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#FAF7F9",
@@ -8,7 +8,7 @@
   "icons": [
     {
       "src": "icon.png",
-      "sizes": "512x512",
+      "sizes": "1254x1254",
       "type": "image/png",
       "purpose": "any maskable"
     }
